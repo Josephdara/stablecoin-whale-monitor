@@ -38,8 +38,8 @@ export default function NotFound() {
           <circle cx="160" cy="160" r="110" stroke="var(--ring-1)" strokeWidth="1.5" />
           <circle cx="160" cy="160" r="70" stroke="var(--ring-2)" strokeWidth="1.5" />
           <circle cx="160" cy="160" r="30" stroke="var(--ring-2)" strokeWidth="1.5" />
-          <path d="M160 160 266 54" stroke="#00CFFF" strokeWidth="2" strokeLinecap="round" opacity=".7" />
-          <circle cx="160" cy="160" r="5" fill="#00CFFF" />
+          <path d="M160 160 266 54" stroke="var(--accent)" strokeWidth="2" strokeLinecap="round" opacity=".7" />
+          <circle cx="160" cy="160" r="5" fill="var(--accent)" />
         </svg>
       </div>
     </main>
