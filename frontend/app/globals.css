@@ -1,11 +1,11 @@
 /* Design tokens. Dark is the default; light swaps the same names. */
 :root {
-  --bg: #02122f; --s1: #081b3e; --s2: #0e2550; --s3: #143060;
-  --line: #1b3366; --line-2: #2a4479; --input-line: #4d6daa;
-  --text: #eaf2ff; --text-2: #a8b9dc; --text-3: #8a9cc6;
-  --accent: #00cfff; --accent-hover: #5ce0ff; --on-accent: #02122f; --link: #00cfff;
-  --accent-soft: rgba(0, 207, 255, 0.12);
-  --focus: #7fe6ff;
+  --bg: #111214; --s1: #191b1e; --s2: #222428; --s3: #2c2f34;
+  --line: #2b2e33; --line-2: #3c4047; --input-line: #737882;
+  --text: #f2f3f5; --text-2: #b7bbc3; --text-3: #9a9ea8;
+  --accent: #f2f3f5; --accent-hover: #ffffff; --on-accent: #111214; --link: #d5d8dd;
+  --accent-soft: rgba(242, 243, 245, 0.1);
+  --focus: #f2f3f5;
   --usdc: #7daeff; --usdc-soft: rgba(125, 174, 255, 0.14);
   --usdt: #4fdca6; --usdt-soft: rgba(79, 220, 166, 0.13);
   --usde: #f08fd0; --usde-soft: rgba(240, 143, 208, 0.14);
@@ -14,12 +14,12 @@
   --stale: #ff9a6b; --stale-soft: rgba(255, 154, 107, 0.12);
   --err: #ff7a88; --err-soft: rgba(255, 122, 136, 0.12);
   --paused: #b3bfff; --paused-soft: rgba(179, 191, 255, 0.12);
-  --new: rgba(0, 207, 255, 0.1);
-  --ring-1: #1b3366; --ring-2: #2a4479; --ring-3: #8a9cc6;
+  --new: rgba(242, 243, 245, 0.1);
+  --ring-1: #2b2e33; --ring-2: #3c4047; --ring-3: #9a9ea8;
   --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.35);
-  --shadow-2: 0 16px 40px rgba(0, 4, 20, 0.55), 0 2px 6px rgba(0, 0, 0, 0.3);
-  --scrim: rgba(1, 8, 24, 0.66);
-  --code-bg: #010b20;
+  --shadow-2: 0 16px 40px rgba(0, 0, 0, 0.55), 0 2px 6px rgba(0, 0, 0, 0.3);
+  --scrim: rgba(0, 0, 0, 0.66);
+  --code-bg: #0b0c0d;
   --sans: var(--font-geist), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --mono: var(--font-geist-mono), ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   color-scheme: dark;
@@ -29,9 +29,9 @@
   --bg: #f5f7fb; --s1: #ffffff; --s2: #ebf0f8; --s3: #dfe6f2;
   --line: #dce3ef; --line-2: #c3cde0; --input-line: #7884a8;
   --text: #0b1640; --text-2: #3e4a72; --text-3: #56628a;
-  --accent: #00cfff; --accent-hover: #33daff; --on-accent: #02122f; --link: #00668f;
-  --accent-soft: rgba(0, 140, 190, 0.1);
-  --focus: #006c99;
+  --accent: #0b1640; --accent-hover: #1d2b5e; --on-accent: #ffffff; --link: #0b1640;
+  --accent-soft: rgba(11, 22, 64, 0.08);
+  --focus: #0b1640;
   --usdc: #2559c7; --usdc-soft: rgba(37, 89, 199, 0.09);
   --usdt: #0b7a52; --usdt-soft: rgba(11, 122, 82, 0.09);
   --usde: #a3307e; --usde-soft: rgba(163, 48, 126, 0.09);
@@ -40,7 +40,7 @@
   --stale: #a3420f; --stale-soft: rgba(163, 66, 15, 0.09);
   --err: #b42335; --err-soft: rgba(180, 35, 53, 0.08);
   --paused: #4a52b0; --paused-soft: rgba(74, 82, 176, 0.09);
-  --new: rgba(0, 170, 220, 0.1);
+  --new: rgba(11, 22, 64, 0.08);
   --ring-1: #dce3ef; --ring-2: #c3cde0; --ring-3: #7884a8;
   --shadow-1: 0 1px 2px rgba(11, 22, 64, 0.08);
   --shadow-2: 0 16px 40px rgba(11, 22, 64, 0.14), 0 2px 6px rgba(11, 22, 64, 0.08);
@@ -68,7 +68,7 @@ body {
 }
 
 a { color: var(--link); text-decoration: none; text-underline-offset: 3px; }
-a:hover { text-decoration: underline; }
+a:hover, :where(p, .prose li, .callout .body) a:not(.addr) { text-decoration: underline; }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
 h1, h2, h3, h4, p, figure, dl, dd { margin: 0; }
 button, input, select, textarea { font: inherit; color: inherit; }
@@ -326,18 +326,19 @@ a.addr { color: var(--link); gap: 4px; }
 .dtbl td code { white-space: nowrap; }
 
 /* Code */
-.code { background: var(--code-bg); color: #d7e6ff; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.code { background: var(--code-bg); color: #e3e5e8; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
 .code-head {
   display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px;
-  padding: 4px 8px 4px 16px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); font-size: 12px; color: #8a9cc6;
+  padding: 4px 8px 4px 16px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); font-size: 12px; color: #9a9ea8;
 }
 .code pre {
   margin: 0; padding: 16px; font-family: var(--mono); font-size: 13px; line-height: 21px;
   white-space: pre; overflow-x: auto;
 }
-.code .cp { color: #a8b9dc; }
+.code .cp { color: #b7bbc3; }
 .code .cp:hover { background: rgba(255, 255, 255, 0.08); color: #fff; }
 .code .copy-note { color: #9be8c8; }
+.code :focus-visible { outline-color: #f2f3f5; }
 .ic-code, .prose code {
   font-family: var(--mono); font-size: 0.86em; background: var(--s2); border: 1px solid var(--line);
   border-radius: 4px; padding: 1px 5px;
@@ -350,6 +351,7 @@ a.addr { color: var(--link); gap: 4px; }
   letter-spacing: 0.04em; text-transform: uppercase; white-space: nowrap;
 }
 .example.sm { height: 20px; font-size: 11px; padding: 0 8px; }
+.code .example { color: #f5be4f; border-color: #f5be4f; }
 
 /* Global header */
 .gh {
@@ -410,9 +412,8 @@ a.addr { color: var(--link); gap: 4px; }
 @media (prefers-reduced-motion: no-preference) {
   .ping-dot { animation: swm-ping 2.4s ease-out infinite; }
   @keyframes swm-ping {
-    0% { box-shadow: 0 0 0 0 rgba(0, 207, 255, 0.5); }
-    70% { box-shadow: 0 0 0 8px rgba(0, 207, 255, 0); }
-    100% { box-shadow: 0 0 0 0 rgba(0, 207, 255, 0); }
+    0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 50%, transparent); }
+    70%, 100% { box-shadow: 0 0 0 8px transparent; }
   }
 }
 .filters { display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
