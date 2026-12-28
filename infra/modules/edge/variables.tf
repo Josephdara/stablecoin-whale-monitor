@@ -50,8 +50,14 @@ variable "asset_cache_ttl_seconds" {
 }
 
 variable "frontend_edge_policy_name" {
-  description = "Cloud Armor edge policy protecting both frontend backend buckets."
+  description = "Cloud Armor edge policy attached to both frontend backend buckets when frontend_edge_policy_enabled is true."
   type        = string
+}
+
+variable "frontend_edge_policy_enabled" {
+  description = "Creates the frontend edge policy and attaches it to both frontend backend buckets. It holds only a default allow rule, so it is off to avoid its policy and rule charges."
+  type        = bool
+  default     = false
 }
 
 variable "api_security_policy_name" {
@@ -75,7 +81,7 @@ variable "api_log_sample_rate" {
 }
 
 variable "api_waf_enforced_rules" {
-  description = "WAF rule sets that block on the API. All others run in preview and only log matches."
+  description = "WAF rule sets that block on the API. All others run in preview and only log matches. When api_waf_grouped is true, a group blocks only if every rule set in it is listed."
   type        = set(string)
   default     = []
 
@@ -88,6 +94,12 @@ variable "api_waf_enforced_rules" {
     ])
     error_message = "Each entry must be one of: sqli, xss, lfi, rfi, rce, nodejs, scannerdetection, protocolattack, methodenforcement."
   }
+}
+
+variable "api_waf_grouped" {
+  description = "Evaluates the nine WAF rule sets in two rules (core at 900, protocol at 910) to cut per-rule charges. False restores one rule per rule set at 900-980."
+  type        = bool
+  default     = true
 }
 
 variable "hsts_max_age_seconds" {

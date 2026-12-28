@@ -1054,22 +1054,47 @@ bucket are under **Logging → Log storage** in the console.
 
 ### Cloud Armor WAF and response headers
 
-The API security policy runs OWASP preconfigured rules at sensitivity 1, at
-priorities 900-980: `sqli`, `xss`, `lfi`, `rfi`, `rce`, `scannerdetection`,
-`protocolattack`, and `methodenforcement` on `v422-stable`, and `nodejs` on
-`v33-stable`, its latest version. They sit before the per-IP rate limit at
+The API security policy runs nine OWASP preconfigured rule sets at sensitivity
+1: `sqli`, `xss`, `lfi`, `rfi`, `rce`, `scannerdetection`, `protocolattack`,
+and `methodenforcement` on `v422-stable`, and `nodejs` on `v33-stable`, its
+latest version. Matching requests get HTTP 403. The policy logs at `VERBOSE`,
+so each match records the request field and value that triggered it.
+
+Cloud Armor bills per rule, so by default (`api_waf_grouped = true`) the rule
+sets are evaluated in two rules:
+
+| Priority | Group | Rule sets |
+| --- | --- | --- |
+| 900 | `core` | `sqli`, `xss`, `lfi`, `rfi`, `rce` |
+| 910 | `protocol` | `nodejs`, `scannerdetection`, `protocolattack`, `methodenforcement` |
+
+Set `api_waf_grouped = false` in the `edge` module call to run one rule per rule
+set at priorities 900-980. All WAF rules sit before the per-IP rate limit at
 1000, because that rule allows conforming requests and ends evaluation; any
-rule added later must also sit below 1000. A rule in preview logs what it would
-deny without blocking. The policy logs at `VERBOSE`, so each match records the
-request field and value that triggered it.
+rule added later must also sit below 1000.
 
-Every rule runs in preview unless its name is in `api_waf_enforced_rules` in
-the `edge` module call. To enforce a rule, add its name, for example
-`api_waf_enforced_rules = ["sqli", "xss"]`, and apply as in
-[Infrastructure change](#infrastructure-change). Remove the name to return it
-to preview.
+A rule set blocks when its name is in `api_waf_enforced_rules` in the `edge`
+module call; otherwise it runs in preview and only logs what it would deny.
+This deployment lists all nine. A grouped rule blocks only when every rule set
+in it is listed, so removing one name returns its whole group to preview.
+Apply either change as in [Infrastructure change](#infrastructure-change).
 
-Review preview matches by rule and matched field:
+If legitimate traffic is denied, return the affected group to preview by
+removing a name from `api_waf_enforced_rules` and applying. To keep the rule
+set blocking while skipping one signature, add the signature ID from
+`preconfiguredExprIds` to `opt_out_rule_ids` in that rule set's
+`evaluatePreconfiguredWaf()` expression in `infra/modules/edge/main.tf`.
+
+Review denials by rule and matched field:
+
+```bash
+gcloud logging read 'jsonPayload.enforcedSecurityPolicy.outcome="DENY" AND jsonPayload.enforcedSecurityPolicy.priority<1000' \
+  --project="$PROJECT_ID" --bucket="${NAME_PREFIX}-security" --location="$REGION" \
+  --view=security-readers --freshness=7d --limit=200 \
+  --format="table(timestamp,jsonPayload.enforcedSecurityPolicy.priority,jsonPayload.enforcedSecurityPolicy.preconfiguredExprIds,httpRequest.requestUrl)"
+```
+
+For rule sets in preview, review matches the same way:
 
 ```bash
 gcloud logging read 'jsonPayload.previewSecurityPolicy.outcome="DENY"' \
@@ -1079,7 +1104,28 @@ gcloud logging read 'jsonPayload.previewSecurityPolicy.outcome="DENY"' \
 ```
 
 A match on normal monitor or status-page traffic is a false positive. Exclude
-the signature named in `preconfiguredExprIds` from that rule before enforcing.
+its signature as above before enforcing that rule set.
+
+The frontend backend buckets have no edge security policy by default. Set
+`frontend_edge_policy_enabled = true` in the `edge` module call to create
+`frontend_edge_policy_name` with a default allow rule and attach it to both
+buckets, as a place for edge rules.
+
+To switch it back to `false`, detach the policy from both buckets before you
+apply. Terraform deletes the policy before it updates the buckets, and Cloud
+Armor rejects deleting a policy that is still attached:
+
+```bash
+for bucket in "${NAME_PREFIX}-html" "${NAME_PREFIX}-assets"; do
+  gcloud compute backend-buckets update "$bucket" \
+    --project="$PROJECT_ID" --edge-security-policy=""
+done
+```
+
+Then apply as in [Infrastructure change](#infrastructure-change). The plan
+shows only the policy being destroyed.
+
+**Deployment-specific:** the bucket names are built from `name_prefix`.
 
 The load balancer adds these headers to every frontend and API response:
 

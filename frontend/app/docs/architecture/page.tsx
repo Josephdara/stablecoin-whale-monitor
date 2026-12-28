@@ -99,7 +99,7 @@ export default function ArchitecturePage() {
           <Arrow label={`${COVERAGE.apiRefreshSeconds} s`} />
           <Node title="API">Cloud Run. In-memory index, deduplicated, newest first, pruned to {COVERAGE.retentionDays} days</Node>
           <Arrow label="/api/*" />
-          <Node title="HTTPS load balancer">Cloud Armor rate limit on the API. TLS 1.2 minimum. Static site from a private bucket behind Cloud CDN</Node>
+          <Node title="HTTPS load balancer">Cloud Armor OWASP rules and rate limit on the API. TLS 1.2 minimum. Static site from a private bucket behind Cloud CDN</Node>
           <Arrow />
           <Node title="Browser" kind="ext">One origin for the site and the API</Node>
         </div>
@@ -215,9 +215,11 @@ export default function ArchitecturePage() {
       <p>
         The API allows unauthenticated invocation so visitors can read transfers. Its Cloud Run ingress setting
         accepts internal and load-balancer traffic, keeping direct external requests to the service URL outside the
-        public access path. Public API traffic passes through the load balancer&apos;s Cloud Armor policy, configured
-        for {COVERAGE.rateLimitRequests} requests per minute per IP with HTTP 429 responses and a{" "}
-        {COVERAGE.rateLimitWindowSeconds}-second ban when the threshold is exceeded.
+        public access path. Public API traffic passes through the load balancer&apos;s Cloud Armor policy. OWASP
+        preconfigured rules for SQL injection, cross-site scripting, file inclusion, code execution, Node.js, scanner,
+        protocol, and method attacks return HTTP 403. The policy then allows {COVERAGE.rateLimitRequests} requests per
+        minute per IP, with HTTP 429 responses and a {COVERAGE.rateLimitWindowSeconds}-second ban when the threshold is
+        exceeded.
       </p>
 
       <H3 id="identity">Identity and permissions</H3>
