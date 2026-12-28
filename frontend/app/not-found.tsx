@@ -28,7 +28,7 @@ export default function NotFound() {
         </Callout>
         <div className="wrap-row gap-12">
           <Link className="btn btn-primary" href="/monitor/">Open monitor</Link>
-          <Link className="btn btn-secondary" href="/">Go to home</Link>
+          <Link className="btn btn-secondary" href="/status/">Service status</Link>
           <Link className="btn btn-ghost" href="/docs/">Documentation</Link>
         </div>
       </div>

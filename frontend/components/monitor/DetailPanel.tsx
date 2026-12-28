@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Transfer } from "../../lib/api";
-import { COVERAGE } from "../../lib/config";
+import { COVERAGE, findToken, watchedWallet } from "../../lib/config";
 import {
   compactAmount,
   etherscan,
@@ -130,7 +130,7 @@ function TransferDetail({
           <TypeBadge type={transfer.transferType} showNormal />
         </div>
         <div className="wrap-row gap-10" style={{ alignItems: "baseline" }}>
-          <Amount value={transfer.amount} className="amount-xl" />
+          <Amount value={transfer.amount} className="amount-xl" exact />
           <span className="h4 muted">{transfer.token}</span>
         </div>
         <span className="small subtle num">
@@ -163,7 +163,7 @@ function TransferDetail({
         onFilter={() => onFilterAddress(transfer.to)}
         note={transfer.to === ZERO_ADDRESS
           ? "Zero address. Tokens sent to it are removed from supply."
-          : "An address does not identify its owner. Labels are not provided."}
+          : "Names are shown only for tracked wallets."}
       />
 
       <div className="dsec">
@@ -200,7 +200,7 @@ function TransferDetail({
           <dd>
             <span className="mono" style={{ wordBreak: "break-all" }}>{transfer.rawAmount}</span>
             <br />
-            <span className="subtle small">Base units. {transfer.token} uses 6 decimals.</span>
+            <span className="subtle small">Base units. {transfer.token} uses {findToken(transfer.token)?.decimals} decimals.</span>
           </dd>
           <dt>Token contract</dt>
           <dd>
@@ -248,10 +248,17 @@ function AddressSection({
   onFilter: () => void;
   note: ReactNode;
 }) {
+  const wallet = watchedWallet(address);
   return (
     <div className="dsec">
       <span className="overline">{title}</span>
       <div className="inset stack gap-8" style={{ padding: "10px 12px" }}>
+        {wallet ? (
+          <span className="row gap-8">
+            <span className="strong">{wallet.name}</span>
+            <ExternalLink href={wallet.source}>Label source</ExternalLink>
+          </span>
+        ) : null}
         <span className="full-hex">{address}</span>
         <div className="wrap-row gap-12">
           <CopyButton value={address} label={`Copy ${role} address`} variant="text" />
@@ -263,7 +270,7 @@ function AddressSection({
           ) : null}
         </div>
       </div>
-      {note ? <span className="small subtle">{note}</span> : null}
+      {note && !wallet ? <span className="small subtle">{note}</span> : null}
     </div>
   );
 }

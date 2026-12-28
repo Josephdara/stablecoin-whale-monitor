@@ -1,0 +1,27 @@
+[
+  {
+    "name": "Tether Treasury",
+    "address": "0x5754284f345afc66a98fbb0a0afe71e0f007b949",
+    "source": "https://etherscan.io/address/0x5754284f345afc66a98fbb0a0afe71e0f007b949"
+  },
+  {
+    "name": "Aave Treasury",
+    "address": "0x464c71f6c2f760dda6093dcb91c24c39e5d6e18c",
+    "source": "https://github.com/bgd-labs/aave-address-book/blob/main/src/AaveV3Ethereum.sol"
+  },
+  {
+    "name": "Lido Treasury",
+    "address": "0x3e40d73eb977dc6a537af587d48316fee66e9c8c",
+    "source": "https://docs.lido.fi/deployed-contracts/"
+  },
+  {
+    "name": "ENS DAO",
+    "address": "0xfe89cc7abb2c4183683ab71653c4cdc9b02d44b7",
+    "source": "https://etherscan.io/address/0xfe89cc7abb2c4183683ab71653c4cdc9b02d44b7"
+  },
+  {
+    "name": "Ethereum Foundation",
+    "address": "0xde0b295669a9fd93d5f28d9ec85e40f4cb697bae",
+    "source": "https://etherscan.io/address/0xde0b295669a9fd93d5f28d9ec85e40f4cb697bae"
+  }
+]

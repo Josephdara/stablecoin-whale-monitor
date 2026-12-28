@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import type { Token } from "../lib/config";
 
 // 24 px grid, 1.75 stroke, round caps. Icons never carry meaning alone.
 const PATHS = {
@@ -47,10 +48,16 @@ export function Icon({ name, size, className }: { name: IconName; size?: 14 | 20
   );
 }
 
-export function TokenGlyph({ token }: { token: "USDC" | "USDT" }) {
+const TOKEN_SHAPES: Record<Token, ReactNode> = {
+  USDC: <circle cx="6" cy="6" r="5" />,
+  USDT: <path d="M6 .8 11.2 6 6 11.2.8 6Z" />,
+  USDe: <path d="M6 1 11.4 10.6H.6Z" />,
+};
+
+export function TokenGlyph({ token }: { token: Token }) {
   return (
     <svg className={`glyph glyph-${token.toLowerCase()}`} viewBox="0 0 12 12" aria-hidden="true" focusable="false">
-      {token === "USDC" ? <circle cx="6" cy="6" r="5" /> : <path d="M6 .8 11.2 6 6 11.2.8 6Z" />}
+      {TOKEN_SHAPES[token]}
     </svg>
   );
 }

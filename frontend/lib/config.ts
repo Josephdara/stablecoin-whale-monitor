@@ -6,17 +6,28 @@ const SERVICES_PAUSED_DEFAULT = false;
 const EXPECTED_RETURN_DEFAULT = "2026-10-25";
 
 export const SITE = {
-  name: "Stablecoin Whale Monitor",
+  name: "Onchain Monitoring Platform",
   origin: "https://swm.josephdara.com",
   repository: "https://github.com/Josephdara/stablecoin-whale-monitor",
   runbook: "https://github.com/Josephdara/stablecoin-whale-monitor/blob/main/docs/RUNBOOK.md",
   issues: "https://github.com/Josephdara/stablecoin-whale-monitor/issues",
 } as const;
 
-export const TOKENS = {
-  USDC: { symbol: "USDC", contract: "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48", decimals: 6 },
-  USDT: { symbol: "USDT", contract: "0xdac17f958d2ee523a2206206994597c13d831ec7", decimals: 6 },
-} as const;
+export type Token = "USDC" | "USDT" | "USDe";
+
+export const TOKENS: Array<{ symbol: Token; address: string; decimals: number }> = JSON.parse(process.env.TOKENS ?? "[]");
+
+export function findToken(symbol: string) {
+  return TOKENS.find((token) => token.symbol.toLowerCase() === symbol.toLowerCase());
+}
+
+export type WatchedWallet = { name: string; address: string; source: string };
+
+export const WATCHED_WALLETS: WatchedWallet[] = JSON.parse(process.env.WATCHED_WALLETS ?? "[]");
+
+export function watchedWallet(address: string) {
+  return WATCHED_WALLETS.find((wallet) => wallet.address === address);
+}
 
 export const COVERAGE = {
   network: "Ethereum mainnet",

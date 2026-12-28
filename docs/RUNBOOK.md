@@ -1,11 +1,11 @@
-# Stablecoin Whale Monitor v3 — deployment runbook
+# Onchain Monitoring Platform v3: deployment runbook
 
 This is the current clone-to-deploy procedure. For architecture and local
 development, start with [README.md](../README.md). The VM-era v1 system is preserved
 in [V1.md](V1.md), and the manual container/GKE v2 exercise remains in
 [PLAYBOOK.md](PLAYBOOK.md).
 
-This runbook recreates the Stablecoin Whale Monitor test estate from a fork or
+This runbook recreates the Onchain Monitoring Platform test estate from a fork or
 clone of this repository. Run every shell command from the repository root.
 
 The deployment is intentionally staged. A single first-time `terraform apply`

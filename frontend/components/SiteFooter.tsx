@@ -10,7 +10,7 @@ export function SiteFooter() {
             <img className="logo" src="/logo.png" alt="" width={28} height={28} />
             <span className="strong">{SITE.name}</span>
           </div>
-          <p className="small subtle">Large USDC and USDT transfers on Ethereum mainnet. Read-only. Not financial advice.</p>
+          <p className="small subtle">Large stablecoin events and key treasury wallets on the blockchain. Read-only. Not financial advice.</p>
         </div>
         <nav aria-label="Product">
           <span className="overline">Product</span>

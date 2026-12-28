@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ApiRequestError,
   EMPTY_FILTERS,
@@ -16,7 +16,7 @@ import {
   type Transfer,
   type TransfersResponse,
 } from "../../lib/api";
-import { COVERAGE } from "../../lib/config";
+import { COVERAGE, TOKENS, watchedWallet } from "../../lib/config";
 import { formatAmount, formatDuration, formatUtcShortTime, formatUtcTime, groupInteger, shorten } from "../../lib/format";
 import {
   CHECKPOINT_STALE_SECONDS,
@@ -32,7 +32,7 @@ import { HistoryNotice } from "../HistoryNotice";
 import { Icon, TokenGlyph } from "../Icon";
 import { Callout } from "../ui";
 import { DetailPanel } from "./DetailPanel";
-import { AddressField, AmountField, draftsFrom, LookupField, TokenSegment, type Drafts } from "./FilterFields";
+import { AddressField, AmountField, draftsFrom, LookupField, TokenSegment, WalletPicker, type Drafts } from "./FilterFields";
 import { FilterSheet } from "./FilterSheet";
 import { LookupView } from "./LookupView";
 import { AutoRefreshNote, Countdown, SignalStrip, type SignalView } from "./SignalStrip";
@@ -408,7 +408,7 @@ function FeedView({ url, now }: { url: MonitorUrl; now: number }) {
 
   function filterByAddress(address: string) {
     setDrafts((previous) => ({ ...previous, address }));
-    applyFilters({ ...filters, address }, `Filtered by ${shorten(address)}.`);
+    applyFilters({ ...filters, address }, address ? `Filtered by ${watchedWallet(address)?.name ?? shorten(address)}.` : "Address filter removed.");
   }
 
   // Signals: API reachability, index refresh age and chain progress are judged separately.
@@ -485,14 +485,14 @@ function FeedView({ url, now }: { url: MonitorUrl; now: number }) {
   const chips: Array<{ key: string; label: string; value: string; className?: string; remove: () => void }> = [];
   if (filters.token) chips.push({ key: "token", label: "Token", value: filters.token, remove: () => applyFilters({ ...filters, token: "" }, "Token filter removed.") });
   if (filters.minimumAmount) chips.push({ key: "min", label: "Min", value: groupInteger(filters.minimumAmount.split(".")[0]) + (filters.minimumAmount.includes(".") ? `.${filters.minimumAmount.split(".")[1]}` : ""), className: "num", remove: () => { setDrafts((d) => ({ ...d, minimumAmount: "" })); applyFilters({ ...filters, minimumAmount: "" }, "Minimum amount filter removed."); } });
-  if (filters.address) chips.push({ key: "address", label: "Address", value: shorten(filters.address), className: "mono", remove: () => { setDrafts((d) => ({ ...d, address: "" })); applyFilters({ ...filters, address: "" }, "Address filter removed."); } });
+  if (filters.address) chips.push({ key: "address", label: "Address", value: watchedWallet(filters.address)?.name ?? shorten(filters.address), className: watchedWallet(filters.address) ? undefined : "mono", remove: () => { setDrafts((d) => ({ ...d, address: "" })); applyFilters({ ...filters, address: "" }, "Address filter removed."); } });
   const activeCount = chips.length;
 
   const pageStart = pageIndex * COVERAGE.pageSize + 1;
   const showing = data && data.items.length
     ? `Showing ${groupInteger(String(pageStart))} to ${groupInteger(String(pageStart + data.items.length - 1))} of ${groupInteger(String(data.total))} matching transfers`
     : data ? "No matching transfers" : "Loading transfers…";
-  const caption = `Qualifying USDC and USDT transfers, newest first. ${showing}. Select a row for details.`;
+  const caption = `Qualifying USDC, USDT and USDe transfers, newest first. ${showing}. Select a row for details.`;
   const sameTransaction = selection.transfer
     ? items.filter((item) => item.transactionHash === selection.transfer?.transactionHash).length
     : 0;
@@ -507,6 +507,10 @@ function FeedView({ url, now }: { url: MonitorUrl; now: number }) {
             <h1 className="h2">Transfer monitor</h1>
             <CoveragePills threshold={threshold} />
           </div>
+          <p className="muted m-pad" style={{ maxWidth: 760 }}>
+            Follow large stablecoin events and key treasury wallets on the blockchain, each linked to its on-chain
+            evidence. Runs on a <Link href="/docs/architecture/">Google Cloud pipeline</Link> built with Terraform.
+          </p>
 
           <SignalStrip api={apiSignal} index={indexSignal} chain={chainSignal} controls={refreshControls} />
 
@@ -523,43 +527,44 @@ function FeedView({ url, now }: { url: MonitorUrl; now: number }) {
             </button>
           </div>
 
-          <div className="filters desktop-only">
-            <form
-              className="filters"
-              aria-label="Filters"
-              onSubmit={(event) => {
-                event.preventDefault();
-                submitFilters(filters.token, drafts, "f");
+          <form
+            className="filters desktop-only"
+            aria-label="Filters"
+            onSubmit={(event) => {
+              event.preventDefault();
+              submitFilters(filters.token, drafts, "f");
+            }}
+          >
+            <TokenSegment idPrefix="f" value={filters.token} onChange={setToken} />
+            <AmountField
+              id="f-min"
+              className="filter-min"
+              value={drafts.minimumAmount}
+              error={fieldErrors.minimumAmount}
+              onChange={(value) => {
+                setDrafts((d) => ({ ...d, minimumAmount: value }));
+                setFieldErrors((e) => ({ ...e, minimumAmount: undefined }));
               }}
-            >
-              <TokenSegment idPrefix="f" value={filters.token} onChange={setToken} />
-              <AmountField
-                id="f-min"
-                className="filter-min"
-                value={drafts.minimumAmount}
-                error={fieldErrors.minimumAmount}
-                onChange={(value) => {
-                  setDrafts((d) => ({ ...d, minimumAmount: value }));
-                  setFieldErrors((e) => ({ ...e, minimumAmount: undefined }));
-                }}
-              />
-              <AddressField
-                id="f-addr"
-                className="filter-addr"
-                value={drafts.address}
-                error={fieldErrors.address}
-                onChange={(value) => {
-                  setDrafts((d) => ({ ...d, address: value }));
-                  setFieldErrors((e) => ({ ...e, address: undefined }));
-                }}
-              />
-              <div className="field">
-                <span className="label apply-spacer" aria-hidden="true">Apply</span>
-                <button className="btn btn-primary" type="submit">Apply filters</button>
-              </div>
-            </form>
-            <div className="vsep" aria-hidden="true" />
-            <LookupField id="f-tx" className="filter-tx" error={lookupError} onSubmit={(value) => submitLookup(value, "f")} />
+            />
+            <AddressField
+              id="f-addr"
+              className="filter-addr"
+              value={drafts.address}
+              error={fieldErrors.address}
+              onChange={(value) => {
+                setDrafts((d) => ({ ...d, address: value }));
+                setFieldErrors((e) => ({ ...e, address: undefined }));
+              }}
+            />
+            <div className="field">
+              <span className="label apply-spacer" aria-hidden="true">Apply</span>
+              <button className="btn btn-primary" type="submit">Apply filters</button>
+            </div>
+          </form>
+
+          <div className="filters filters-secondary m-pad">
+            <WalletPicker value={filters.address} onChange={filterByAddress} />
+            <LookupField id="f-tx" className="filter-tx desktop-only" error={lookupError} onSubmit={(value) => submitLookup(value, "f")} />
           </div>
 
           {activeCount || fieldErrors.token ? (
@@ -623,8 +628,9 @@ function FeedView({ url, now }: { url: MonitorUrl; now: number }) {
                 <span className="small num strong">{showing}</span>
                 {data ? (
                   <span className="row small subtle num gap-10">
-                    <span className="row gap-4"><TokenGlyph token="USDC" />USDC {groupInteger(String(data.counts.USDC))}</span>
-                    <span className="row gap-4"><TokenGlyph token="USDT" />USDT {groupInteger(String(data.counts.USDT))}</span>
+                    {TOKENS.map(({ symbol }) => (
+                      <span key={symbol} className="row gap-4"><TokenGlyph token={symbol} />{symbol} {groupInteger(String(data.counts[symbol]))}</span>
+                    ))}
                   </span>
                 ) : null}
                 <span className="row small subtle gap-6 desktop-only">
@@ -666,7 +672,7 @@ function FeedView({ url, now }: { url: MonitorUrl; now: number }) {
                   <h2 className="h3">No transfers match these filters</h2>
                   <p className="muted" style={{ maxWidth: 640 }}>
                     Nothing in the last {COVERAGE.retentionDays} days of qualifying transfers matches. Remove a filter
-                    or try a lower minimum. Transfers under {threshold} tokens are never indexed.
+                    or try a lower minimum. Transfers under {threshold} tokens are kept only for tracked wallets.
                   </p>
                   <button className="btn btn-secondary" type="button" onClick={resetAll}>Reset filters</button>
                 </>
@@ -674,7 +680,7 @@ function FeedView({ url, now }: { url: MonitorUrl; now: number }) {
                 <>
                   <h2 className="h3">No qualifying transfers in the last {COVERAGE.retentionDays} days</h2>
                   <p className="muted" style={{ maxWidth: 640 }}>
-                    The index holds no USDC or USDT transfers of {threshold} tokens or more from the retention window.
+                    The index holds no USDC, USDT or USDe transfers of {threshold} tokens or more from the retention window.
                     If you expected some, the indexer may be behind.
                   </p>
                   <Link className="btn btn-secondary" href="/status/">Check service status</Link>
@@ -873,7 +879,7 @@ function CoveragePills({ threshold }: { threshold: string }) {
   return (
     <div className="wrap-row gap-8 desktop-only" aria-label="Coverage">
       <span className="pill"><Icon name="chain" size={14} />Ethereum mainnet · chain {COVERAGE.chainId}</span>
-      <span className="pill"><TokenGlyph token="USDC" />USDC<TokenGlyph token="USDT" />USDT</span>
+      <span className="pill">{TOKENS.map(({ symbol }) => <Fragment key={symbol}><TokenGlyph token={symbol} />{symbol}</Fragment>)}</span>
       <Link className="pill" href="/docs/guide/#qualifies">
         <span className="num">Qualifies at {threshold} tokens or more</span>
         <Icon name="info" size={14} />

@@ -70,7 +70,7 @@ export default function OperationsPage() {
       <table className="dtbl">
         <thead><tr><th scope="col">Variable</th><th scope="col">Default</th><th scope="col">Effect</th></tr></thead>
         <tbody>
-          <tr><td><code>MIN_AMOUNT</code></td><td>{COVERAGE.indexThreshold}</td><td>Indexing threshold in tokens</td></tr>
+          <tr><td><code>MIN_AMOUNT</code></td><td>{COVERAGE.indexThreshold}</td><td>Indexing threshold in tokens. Tracked wallets, listed in <code>src/watched-wallets.json</code>, start at 1 token</td></tr>
           <tr><td><code>CONFIRMATION_BUFFER</code></td><td>{COVERAGE.confirmationBlocks}</td><td>Blocks behind the tip before a block is read</td></tr>
           <tr><td><code>POLL_INTERVAL_MS</code></td><td>{COVERAGE.pollIntervalSeconds * 1000}</td><td>Interval between scheduled indexer runs, set by <code>indexer_interval_minutes</code> in Terraform</td></tr>
           <tr><td><code>BLOCK_BATCH_SIZE</code></td><td>50</td><td>Blocks per committed range object</td></tr>

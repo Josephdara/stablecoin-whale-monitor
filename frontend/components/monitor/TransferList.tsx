@@ -1,6 +1,7 @@
 "use client";
 
 import { transferKey, type Transfer } from "../../lib/api";
+import { watchedWallet } from "../../lib/config";
 import { etherscan, formatAgo, formatUtcTime, formatAmount, shorten, ZERO_ADDRESS } from "../../lib/format";
 import { CopyButton } from "../CopyButton";
 import { Icon } from "../Icon";
@@ -21,7 +22,7 @@ function AddressCell({ value, role }: { value: string; role: "sender" | "receive
   }
   return (
     <span className="addr" title={value}>
-      {shorten(value)}
+      {watchedWallet(value)?.name ?? shorten(value)}
       <CopyButton value={value} label={`Copy ${role} address`} />
     </span>
   );
@@ -137,9 +138,9 @@ export function TransferCards({ items, now, selectedKey, newKeys, onOpen, captio
               </span>
               <Amount value={transfer.amount} />
               <span className="row gap-6">
-                <span className={`addr ${transfer.from === ZERO_ADDRESS ? "zero" : ""}`}>{shorten(transfer.from)}</span>
+                <span className={`addr ${transfer.from === ZERO_ADDRESS ? "zero" : ""}`}>{watchedWallet(transfer.from)?.name ?? shorten(transfer.from)}</span>
                 <Icon name="arrow" size={14} className="subtle" />
-                <span className={`addr ${transfer.to === ZERO_ADDRESS ? "zero" : ""}`}>{shorten(transfer.to)}</span>
+                <span className={`addr ${transfer.to === ZERO_ADDRESS ? "zero" : ""}`}>{watchedWallet(transfer.to)?.name ?? shorten(transfer.to)}</span>
               </span>
             </button>
           </li>

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { processRange, runCycle, runIndexer } from "../src/indexer/indexer.mjs";
-import { FakeRpc, MemoryStorage, blockHash, testConfig, transferLog } from "./helpers.mjs";
+import { ADDRESS_A, ADDRESS_B, FakeRpc, MemoryStorage, blockHash, testConfig, transferLog } from "./helpers.mjs";
 
 test("threshold is inclusive and applies to USDC and USDT", async () => {
   const config = testConfig();
@@ -16,6 +16,38 @@ test("threshold is inclusive and applies to USDC and USDT", async () => {
   assert.equal(result.eventsCreated, 2);
   assert.deepEqual([...storage.events.keys()], ["ethereum/ranges/000000000100-000000000100.json"]);
   assert.equal(storage.events.get("ethereum/ranges/000000000100-000000000100.json").length, 2);
+});
+
+test("USDe thresholds use 18 decimals", async () => {
+  const unit = 10n ** 18n;
+  const config = testConfig({ watchedAddresses: new Set([ADDRESS_A]) });
+  const other = `0x${"33".repeat(20)}`;
+  const logs = [
+    transferLog(config, { token: "USDe", from: other, rawAmount: 100_000n * unit - 1n, logIndex: 0 }),
+    transferLog(config, { token: "USDe", from: other, rawAmount: 100_000n * unit + 1n, logIndex: 1 }),
+    transferLog(config, { token: "USDe", from: ADDRESS_A, rawAmount: unit - 1n, logIndex: 2 }),
+    transferLog(config, { token: "USDe", from: ADDRESS_A, rawAmount: unit, logIndex: 3 }),
+  ];
+  const storage = new MemoryStorage();
+  await processRange({ config, rpc: new FakeRpc({ logs }), storage, fromBlock: 100, toBlock: 100 });
+  assert.deepEqual(
+    (await storage.listEvents()).map((event) => [event.token, event.amount]),
+    [["USDe", "100000.000000000000000001"], ["USDe", "1"]],
+  );
+});
+
+test("watched wallets keep smaller transfers in either direction, above the dust floor", async () => {
+  const other = `0x${"33".repeat(20)}`;
+  const config = testConfig({ watchedAddresses: new Set([ADDRESS_A]) });
+  const logs = [
+    transferLog(config, { from: ADDRESS_A, to: other, rawAmount: 1_000_000n, logIndex: 0 }),
+    transferLog(config, { token: "USDT", from: other, to: ADDRESS_A, rawAmount: 5_000_000n, logIndex: 1 }),
+    transferLog(config, { from: ADDRESS_A, to: other, rawAmount: 999_999n, logIndex: 2 }),
+    transferLog(config, { from: ADDRESS_B, to: other, rawAmount: 5_000_000n, logIndex: 3 }),
+  ];
+  const storage = new MemoryStorage();
+  await processRange({ config, rpc: new FakeRpc({ logs }), storage, fromBlock: 100, toBlock: 100 });
+  assert.deepEqual((await storage.listEvents()).map((event) => event.logIndex), [0, 1]);
 });
 
 test("confirmation buffer and 2,000-block boundaries advance an empty checkpoint", async () => {

@@ -20,12 +20,14 @@ export function TypeBadge({ type, showNormal = false }: { type: Transfer["transf
   return showNormal ? <span className="ttype normal">Transfer</span> : null;
 }
 
-export function Amount({ value, className }: { value: string; className?: string }) {
+// Lists cut the fraction at 6 decimals. The detail panel passes `exact`.
+export function Amount({ value, className, exact = false }: { value: string; className?: string; exact?: boolean }) {
   const { whole, fraction } = splitAmount(value);
+  const shown = exact || fraction.length <= 7 ? fraction : `${fraction.slice(0, 7)}…`;
   return (
     <span className={`amount num ${className ?? ""}`}>
       {whole}
-      {fraction ? <span className="dec">{fraction}</span> : null}
+      {shown ? <span className="dec">{shown}</span> : null}
     </span>
   );
 }

@@ -1,5 +1,8 @@
 import { buildEvent, decodeTransferLog, parseAmount, rangeObjectName } from "../event.mjs";
 
+// Zero-value and dust transfers are commonly sent to well-known wallets as spam.
+const WATCHED_WALLET_MINIMUM = "1";
+
 export async function runIndexer({
   config,
   rpc,
@@ -113,6 +116,9 @@ export async function processRange({ config, rpc, storage, fromBlock, toBlock })
   const minimums = new Map(
     config.tokens.map((token) => [token.address, parseAmount(config.minimumAmount, token.decimals)]),
   );
+  const watchedMinimums = new Map(
+    config.tokens.map((token) => [token.address, parseAmount(WATCHED_WALLET_MINIMUM, token.decimals)]),
+  );
   const blocks = new Map();
   const detectedAt = new Date().toISOString();
   const events = [];
@@ -129,7 +135,10 @@ export async function processRange({ config, rpc, storage, fromBlock, toBlock })
       if (transfer.blockNumber < fromBlock || transfer.blockNumber > toBlock) {
         throw new Error(`RPC returned a log outside requested range ${fromBlock}-${toBlock}`);
       }
-      if (transfer.rawAmount < minimums.get(transfer.token.address)) continue;
+      const watched = config.watchedAddresses.has(transfer.from) || config.watchedAddresses.has(transfer.to);
+      const qualifies = transfer.rawAmount >= minimums.get(transfer.token.address)
+        || (watched && transfer.rawAmount >= watchedMinimums.get(transfer.token.address));
+      if (!qualifies) continue;
       qualifyingEvents += 1;
 
       let block = blocks.get(transfer.blockNumber);

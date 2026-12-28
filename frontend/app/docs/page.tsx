@@ -40,35 +40,37 @@ export default function DocsOverview() {
 
       <H2 id="what">What it does</H2>
       <p>
-        Stablecoin Whale Monitor is a public, read-only record of large USDC and USDT transfers on Ethereum mainnet. It
-        watches only transfers of {threshold} tokens or more, waits for {COVERAGE.confirmationBlocks} confirmations
+        Onchain Monitoring Platform is a public, read-only record of large USDC, USDT and USDe transfers on Ethereum mainnet. It
+        keeps transfers of {threshold} tokens or more, plus smaller ones by tracked wallets, waits for {COVERAGE.confirmationBlocks} confirmations
         before recording them, keeps {COVERAGE.retentionDays} days of history, and links every record to Etherscan so
         you can check it against the chain.
       </p>
       <p>It serves three kinds of reader:</p>
       <ul>
         <li><strong>Analysts</strong> researching large movements, mints and burns.</li>
-        <li><strong>Treasury and operations teams</strong> following an address and sharing the same view with colleagues.</li>
+        <li><strong>Treasury and operations teams</strong> following tracked wallets or any address, and sharing the same view with colleagues.</li>
         <li><strong>Developers</strong> reading the same records from a small JSON API.</li>
       </ul>
       <p>There is no sign-in and no wallet connection.</p>
+      <p>
+        The platform is customizable. A deployment can be adapted to support different tokens, tracked wallets,
+        thresholds, alerting and integrations.
+      </p>
 
       <H2 id="coverage">Coverage</H2>
       <dl className="facts-table">
         <dt>Network</dt><dd>{COVERAGE.network}, chain ID {COVERAGE.chainId}</dd>
         <dt>Tokens</dt>
         <dd>
-          USDC <code>{TOKENS.USDC.contract}</code>
-          <br />
-          USDT <code>{TOKENS.USDT.contract}</code>
+          {TOKENS.map(({ symbol, address }) => <div key={symbol}>{symbol} <code>{address}</code></div>)}
         </dd>
-        <dt>Qualifies at</dt><dd>{threshold} tokens or more</dd>
+        <dt>Qualifies at</dt><dd>{threshold} tokens or more, or 1 token or more for a tracked wallet</dd>
         <dt>Confirmation</dt><dd>{COVERAGE.confirmationBlocks} blocks, about {CONFIRMATION_SECONDS} seconds</dd>
         <dt>Retention</dt><dd>{COVERAGE.retentionDays} days</dd>
         <dt>Estimated delay</dt><dd>Up to about {COVERAGE.pollIntervalSeconds / 60} minutes after the block</dd>
       </dl>
       <p className="small subtle" style={{ fontSize: 14 }}>
-        These are the configured defaults. The delay estimate is based on the confirmation and refresh intervals.
+        This is the current configuration. Tokens, wallets and thresholds can be changed to suit your needs. The delay estimate is based on the confirmation and refresh intervals.
       </p>
 
       <H2 id="sections">Sections</H2>

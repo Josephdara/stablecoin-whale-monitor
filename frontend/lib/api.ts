@@ -1,6 +1,6 @@
-import { API_BASE_URL, COVERAGE } from "./config";
+import { API_BASE_URL, COVERAGE, TOKENS, type Token } from "./config";
 
-export type Token = "USDC" | "USDT";
+export type { Token };
 
 export type Transfer = {
   chain: "ethereum";
@@ -25,7 +25,7 @@ export type TransfersResponse = {
   items: Transfer[];
   nextCursor: string | null;
   total: number;
-  counts: { USDC: number; USDT: number };
+  counts: Record<Token, number>;
   refreshedAt: string;
 };
 
@@ -165,8 +165,7 @@ function isTransfersResponse(value: unknown): value is TransfersResponse {
     (response.nextCursor === null || typeof response.nextCursor === "string") &&
     Number.isSafeInteger(response.total) && Number(response.total) >= 0 &&
     typeof counts === "object" && counts !== null &&
-    Number.isSafeInteger(counts.USDC) && Number(counts.USDC) >= 0 &&
-    Number.isSafeInteger(counts.USDT) && Number(counts.USDT) >= 0 &&
+    TOKENS.every(({ symbol }) => Number.isSafeInteger(counts[symbol]) && Number(counts[symbol]) >= 0) &&
     typeof response.refreshedAt === "string" && !Number.isNaN(Date.parse(response.refreshedAt))
   );
 }
@@ -220,7 +219,7 @@ function isTransfer(value: unknown): value is Transfer {
 
   return (
     item.chain === "ethereum" && item.chainId === 1 &&
-    (item.token === "USDC" || item.token === "USDT") &&
+    TOKENS.some(({ symbol }) => symbol === item.token) &&
     isAddress(item.from) && isAddress(item.to) && isAddress(item.tokenContract) &&
     typeof item.rawAmount === "string" && /^[0-9]+$/.test(item.rawAmount) &&
     typeof item.amount === "string" && /^[0-9]+(?:\.[0-9]+)?$/.test(item.amount) &&

@@ -33,6 +33,46 @@ test("event index sorts newest first, filters, and paginates by cursor", async (
   assert.equal(filtered.counts.USDT, 0);
 });
 
+test("smaller watched-wallet transfers appear only when filtering by address", async () => {
+  const config = testConfig();
+  const events = [
+    makeEvent(config, { token: "USDC", blockNumber: 100, logIndex: 0, transaction: 1 }),
+    makeEvent(config, { token: "USDC", blockNumber: 101, logIndex: 0, transaction: 2, rawAmount: 5_000_000n }),
+  ];
+  const index = new EventIndex({ listEvents: async () => events });
+  await index.refresh();
+
+  assert.deepEqual(index.query(ALL).items.map((event) => event.amount), ["100000"]);
+  assert.equal(index.query({ ...ALL, minimumAmount: "1" }).total, 1);
+  assert.equal(index.query({ ...ALL, address: ADDRESS_A }).total, 2);
+});
+
+test("the API filters and counts USDe amounts with 18 decimals", async (t) => {
+  const config = testConfig();
+  const events = [
+    agedEvent(config, { token: "USDC", blockNumber: 100, logIndex: 0, transaction: 1 }, 3_600_000),
+    agedEvent(config, { token: "USDe", blockNumber: 101, logIndex: 0, transaction: 2, rawAmount: 150_000n * 10n ** 18n + 1n }, 3_600_000),
+    agedEvent(config, { token: "USDe", blockNumber: 102, logIndex: 0, transaction: 3, rawAmount: 150_000n * 10n ** 18n - 1n }, 3_600_000),
+  ];
+  const storage = { listEvents: async () => events };
+  const index = new EventIndex(storage, 1, 7);
+  await index.refresh();
+  const server = createApiApp({
+    config: { chainId: 1, retentionDays: 7, refreshMs: 30_000, refreshDeadlineMs: 5_000, maxStaleMs: 600_000, maxPageSize: 50, allowedOrigins: [] },
+    storage,
+    index,
+    logger: () => {},
+  }).listen(0, "127.0.0.1");
+  t.after(() => server.close());
+  await once(server, "listening");
+
+  const response = await fetch(`http://127.0.0.1:${server.address().port}/api/transfers?token=usde&minimumAmount=150000`);
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.deepEqual(body.items.map((event) => event.amount), ["150000.000000000000000001"]);
+  assert.deepEqual(body.counts, { USDC: 0, USDT: 0, USDe: 1 });
+});
+
 test("event index coalesces concurrent refreshes", async () => {
   let calls = 0;
   let release;
