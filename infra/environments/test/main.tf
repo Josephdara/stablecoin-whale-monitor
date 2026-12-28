@@ -212,6 +212,10 @@ module "edge" {
   api_rate_limit_requests         = var.api_rate_limit_requests
   api_rate_limit_interval_seconds = var.api_rate_limit_interval_seconds
   api_log_sample_rate             = var.api_log_sample_rate
+  api_waf_enforced_rules = [
+    "sqli", "xss", "lfi", "rfi", "rce",
+    "nodejs", "scannerdetection", "protocolattack", "methodenforcement",
+  ]
 
   services_paused = local.services_paused
 }

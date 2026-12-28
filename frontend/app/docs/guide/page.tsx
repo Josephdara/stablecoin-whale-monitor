@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { DocsPage, H2 } from "../../../components/docs/DocsPage";
 import { Callout } from "../../../components/ui";
-import { CONFIRMATION_SECONDS, COVERAGE } from "../../../lib/config";
+import { CONFIRMATION_SECONDS, COVERAGE, WATCHED_WALLETS } from "../../../lib/config";
 import { groupInteger } from "../../../lib/format";
 
 export const metadata: Metadata = { title: "Product guide" };
@@ -19,6 +19,7 @@ export default function GuidePage() {
       toc={[
         { id: "what", label: "What the monitor does" },
         { id: "qualifies", label: "What qualifies" },
+        { id: "wallets", label: "Tracked wallets" },
         { id: "filters", label: "Filtering the feed" },
         { id: "lookup", label: "Looking up a transaction" },
         { id: "details", label: "Reading transfer details" },
@@ -33,7 +34,7 @@ export default function GuidePage() {
     >
       <H2 id="what">What the monitor does</H2>
       <p>
-        Stablecoin Whale Monitor records large USDC and USDT transfers on Ethereum mainnet and shows them newest first.
+        Onchain Monitoring Platform records large USDC, USDT and USDe transfers on Ethereum mainnet and shows them newest first.
         You can narrow the list, open any transfer to see its full record, look up a transaction, and follow links to
         Etherscan to check each record against the chain.
       </p>
@@ -43,15 +44,35 @@ export default function GuidePage() {
       <p>A transfer is recorded when all of these are true:</p>
       <ul>
         <li>
-          It is a <code>Transfer</code> event from the USDC contract <code>0xa0b8…eb48</code> or the USDT contract{" "}
-          <code>0xdac1…1ec7</code> on Ethereum mainnet (chain ID 1).
+          It is a <code>Transfer</code> event from the USDC contract <code>0xa0b8…eb48</code>, the USDT contract{" "}
+          <code>0xdac1…1ec7</code> or the USDe contract <code>0x4c9e…68b3</code> on Ethereum mainnet (chain ID 1).
         </li>
-        <li>Its amount is at or above the indexing threshold, currently {T} tokens. Both tokens use 6 decimals.</li>
+        <li>Its amount is at least {T} tokens, or at least 1 token when a tracked wallet is the sender or receiver.</li>
         <li>Its block is at least {COVERAGE.confirmationBlocks} blocks behind the newest block.</li>
       </ul>
+      <p>The supported tokens and the threshold can be customized for each deployment.</p>
       <Callout tone="info">
-        <p>Transfers under the threshold are never stored. Lowering the minimum amount filter below {T} cannot show them.</p>
+        <p>The main feed shows only transfers of {T} tokens or more. Filter by an address to include smaller tracked-wallet transfers.</p>
       </Callout>
+
+      <H2 id="wallets">Tracked wallets</H2>
+      <p>
+        Select a wallet above the feed to see its USDC, USDT and USDe transfers of 1 token or more. The minimum leaves out
+        zero-value and dust spam. Tracking starts when a wallet is added, so earlier small transfers are not included.
+        The list can be customized to follow any Ethereum address.
+      </p>
+      <table className="dtbl">
+        <thead><tr><th scope="col">Wallet</th><th scope="col">Address</th><th scope="col">Label</th></tr></thead>
+        <tbody>
+          {WATCHED_WALLETS.map((wallet) => (
+            <tr key={wallet.address}>
+              <td>{wallet.name}</td>
+              <td><code>{wallet.address}</code></td>
+              <td><a href={wallet.source}>Source</a></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
 
       <H2 id="filters">Filtering the feed</H2>
       <p>
@@ -61,7 +82,7 @@ export default function GuidePage() {
       <table className="dtbl">
         <thead><tr><th scope="col">Filter</th><th scope="col">Accepts</th><th scope="col">Matches</th></tr></thead>
         <tbody>
-          <tr><td>Token</td><td>All, USDC or USDT</td><td>Transfers of that token</td></tr>
+          <tr><td>Token</td><td>All, USDC, USDT or USDe</td><td>Transfers of that token</td></tr>
           <tr><td>Minimum amount</td><td>A number with up to 6 decimal places. Commas are removed</td><td>Transfers at or above the amount, in tokens</td></tr>
           <tr><td>Address</td><td><code>0x</code> plus 40 hexadecimal characters</td><td>Transfers where the address is the sender or the receiver</td></tr>
         </tbody>
@@ -69,7 +90,7 @@ export default function GuidePage() {
       <p>
         Copy the page URL to share your filters, for example <code>/monitor/?token=USDT&amp;min=250000</code>.
         The total counts all transfers that match your filters across all pages. The per-token counts split that
-        total into USDC and USDT.
+        total into USDC, USDT and USDe.
       </p>
       <p>
         Results are pages of {COVERAGE.pageSize}. Use Older and Newer to move between pages. Shared links always open
@@ -90,14 +111,14 @@ export default function GuidePage() {
       <table className="dtbl">
         <thead><tr><th scope="col">Field</th><th scope="col">Meaning</th></tr></thead>
         <tbody>
-          <tr><td>Amount</td><td>The full amount in token units, with an abbreviated value alongside it.</td></tr>
-          <tr><td>Raw amount</td><td>The same value as an integer in base units. With 6 decimals, 1 token is 1,000,000 base units.</td></tr>
-          <tr><td>From, To</td><td>Sender and receiver addresses in full. Addresses are not labeled and do not identify their owners.</td></tr>
+          <tr><td>Amount</td><td>The full amount in token units, with an abbreviated value alongside it. Lists show up to 6 decimal places.</td></tr>
+          <tr><td>Raw amount</td><td>The same value as an integer in base units. USDC and USDT use 6 decimals, so 1 token is 1,000,000 base units. USDe uses 18.</td></tr>
+          <tr><td>From, To</td><td>Sender and receiver addresses in full. Tracked wallets also show a name and its source.</td></tr>
           <tr><td>Transfer type</td><td>Mint, burn or transfer. See below.</td></tr>
           <tr><td>Block, block time</td><td>Where and when the transfer happened on chain, in UTC.</td></tr>
           <tr><td>Log index</td><td>The position of this event inside its block. Together with the transaction hash it identifies the transfer.</td></tr>
           <tr><td>Transaction</td><td>The transaction hash, with a link to Etherscan.</td></tr>
-          <tr><td>Token contract</td><td>The USDC or USDT contract that emitted the event.</td></tr>
+          <tr><td>Token contract</td><td>The USDC, USDT or USDe contract that emitted the event.</td></tr>
           <tr><td>Detected at</td><td>When the indexer recorded the transfer. It is later than the block time by the confirmation buffer and the wait for the next indexer run.</td></tr>
           <tr><td>Threshold</td><td>The indexing threshold in force when the transfer was recorded.</td></tr>
         </tbody>
@@ -156,13 +177,13 @@ export default function GuidePage() {
       <dl className="faq">
         <dt>A transfer is on Etherscan but not in the monitor. Why?</dt>
         <dd>
-          It may be under {T} tokens, a different token, older than {DAYS} days, or too recent to have passed the
+          It may be under {T} tokens with no tracked wallet involved, a different token, older than {DAYS} days, or too recent to have passed the
           confirmation buffer and the next indexer run. Check the status page if you expected it more than {COVERAGE.pollIntervalSeconds / 60} minutes ago.
         </dd>
         <dt>Can I see the value in US dollars?</dt>
-        <dd>No. Amounts are token units as recorded on chain. The monitor does not price tokens.</dd>
+        <dd>No. Amounts are token units as recorded on chain. The monitor does not price tokens or total their volume.</dd>
         <dt>Who owns this address?</dt>
-        <dd>The monitor does not know. It shows addresses only. Any label you find elsewhere is that source&apos;s claim.</dd>
+        <dd>Only tracked wallets are named, and each name links to its public source. The monitor does not identify other addresses.</dd>
         <dt>Why did the total change when nothing new arrived?</dt>
         <dd>Transfers older than {DAYS} days are removed continuously, so totals can fall between refreshes.</dd>
         <dt>Why did I get &quot;That page is no longer available&quot;?</dt>

@@ -510,7 +510,7 @@ variable "asset_cache_ttl_seconds" {
 }
 
 variable "frontend_edge_policy_name" {
-  description = "Cloud Armor edge security policy protecting both frontend backend buckets."
+  description = "Cloud Armor edge security policy for both frontend backend buckets, used only when the edge module's frontend_edge_policy_enabled is true."
   type        = string
   default     = "swm-frontend-edge-test"
 }

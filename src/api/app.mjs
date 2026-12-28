@@ -1,5 +1,8 @@
 import express from "express";
 import { eventKey, parseAmount } from "../event.mjs";
+import tokens from "../tokens.json" with { type: "json" };
+
+const TOKEN_DECIMALS = new Map(tokens.map((token) => [token.symbol, token.decimals]));
 
 export class EventIndex {
   constructor(storage, chainId = 1, retentionDays = 0) {
@@ -125,8 +128,12 @@ export class EventIndex {
     this.prune();
     const filtered = this.events.filter((event) => {
       if (token && event.token !== token) return false;
-      if (address && event.from !== address && event.to !== address) return false;
-      if (minimumAmount && parseAmount(event.amount, 6) < parseAmount(minimumAmount, 6)) return false;
+      const decimals = TOKEN_DECIMALS.get(event.token);
+      const amount = parseAmount(event.amount, decimals);
+      if (address) {
+        if (event.from !== address && event.to !== address) return false;
+      } else if (amount < parseAmount(event.threshold, decimals)) return false;
+      if (minimumAmount && amount < parseAmount(minimumAmount, decimals)) return false;
       return true;
     });
 
@@ -143,10 +150,9 @@ export class EventIndex {
       items,
       nextCursor: hasMore && items.length ? encodeCursor(eventKey(items.at(-1))) : null,
       total: filtered.length,
-      counts: {
-        USDC: filtered.filter((event) => event.token === "USDC").length,
-        USDT: filtered.filter((event) => event.token === "USDT").length,
-      },
+      counts: Object.fromEntries(
+        tokens.map(({ symbol }) => [symbol, filtered.filter((event) => event.token === symbol).length]),
+      ),
       refreshedAt: this.refreshedAt,
     };
   }
@@ -308,7 +314,7 @@ function validateEvent(event, chainId) {
   if (
     typeof event !== "object" || event === null ||
     event.chain !== "ethereum" || event.chainId !== chainId ||
-    !new Set(["USDC", "USDT"]).has(event.token) ||
+    !TOKEN_DECIMALS.has(event.token) ||
     !isAddress(event.tokenContract) || !isAddress(event.from) || !isAddress(event.to) ||
     !/^0x[0-9a-fA-F]{64}$/.test(event.transactionHash) ||
     !Number.isSafeInteger(event.blockNumber) || !Number.isSafeInteger(event.logIndex) ||
@@ -346,8 +352,9 @@ function decodeCursor(value) {
 
 function parseToken(value) {
   if (value === undefined || value === "") return "";
-  if (typeof value !== "string" || !new Set(["USDC", "USDT"]).has(value.toUpperCase())) throw httpError(400, "Invalid token filter");
-  return value.toUpperCase();
+  const token = typeof value === "string" && tokens.find(({ symbol }) => symbol.toLowerCase() === value.toLowerCase());
+  if (!token) throw httpError(400, "Invalid token filter");
+  return token.symbol;
 }
 
 function parseMinimum(value) {

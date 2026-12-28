@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { ApiRequestError, fetchTransaction, transferKey, type Transfer, type TransactionResponse } from "../../lib/api";
-import { COVERAGE } from "../../lib/config";
+import { COVERAGE, watchedWallet } from "../../lib/config";
 import { etherscan, formatAgo, formatUtc, groupInteger, shorten, ZERO_ADDRESS } from "../../lib/format";
 import { useAnnounce } from "../Announcer";
 import { CopyButton } from "../CopyButton";
@@ -161,9 +161,9 @@ export function LookupView({ url, now }: { url: MonitorUrl; now: number }) {
               </div>
               <Callout tone="info">
                 <span>
-                  These are the qualifying USDC and USDT transfers from this transaction that the monitor still
-                  retains. This is not the transaction receipt. Transfers under {THRESHOLD} tokens, other tokens and
-                  other events in the same transaction are not shown.
+                  These are the qualifying USDC, USDT and USDe transfers from this transaction that the monitor still
+                  retains. This is not the transaction receipt. Transfers under {THRESHOLD} tokens that involve no
+                  tracked wallet, other tokens and other events in the same transaction are not shown.
                 </span>
               </Callout>
               <div className="scroll-x">
@@ -222,8 +222,8 @@ export function LookupView({ url, now }: { url: MonitorUrl; now: number }) {
               <div className="stack gap-10" style={{ maxWidth: 780 }}>
                 <h1 className="h3" id="miss-h">No retained qualifying transfers for this transaction</h1>
                 <p className="muted">
-                  This does not mean the transaction does not exist. It may contain no USDC or USDT transfer of{" "}
-                  {THRESHOLD} tokens or more, it may be older than the {COVERAGE.retentionDays}-day retention window,
+                  This does not mean the transaction does not exist. It may contain no USDC, USDT or USDe transfer of{" "}
+                  {THRESHOLD} tokens or more and no tracked wallet, it may be older than the {COVERAGE.retentionDays}-day retention window,
                   or it may not be indexed yet if it was mined in the last few minutes.
                 </p>
                 <div className="wrap-row gap-10">
@@ -256,7 +256,7 @@ function LookupAddress({ value, role }: { value: string; role: "sender" | "recei
   if (value === ZERO_ADDRESS) return <span className="addr zero">{shorten(value)}</span>;
   return (
     <span className="addr" title={value}>
-      {shorten(value)}
+      {watchedWallet(value)?.name ?? shorten(value)}
       <CopyButton value={value} label={`Copy ${role} address`} />
     </span>
   );

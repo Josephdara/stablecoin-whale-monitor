@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { CodeBlock } from "../../../components/CodeBlock";
 import { DocsPage, H2, H3 } from "../../../components/docs/DocsPage";
 import { Callout } from "../../../components/ui";
-import { COVERAGE, MAINTENANCE, SITE, TOKENS } from "../../../lib/config";
+import { COVERAGE, findToken, MAINTENANCE, SITE } from "../../../lib/config";
 import { formatLongDate } from "../../../lib/format";
 
 export const metadata: Metadata = { title: "API reference" };
@@ -15,7 +15,7 @@ const TRANSFER_JSON = `{
   "chain": "ethereum",
   "chainId": 1,
   "token": "USDT",
-  "tokenContract": "${TOKENS.USDT.contract}",
+  "tokenContract": "${findToken("USDT")?.address}",
   "transactionHash": "${TX}",
   "blockNumber": 26248680,
   "blockTimestamp": "2026-10-22T13:52:59.000Z",
@@ -38,7 +38,7 @@ const LIST_RESPONSE = `{
   ],
   "nextCursor": "eyJrZXkiOiIxOjB4Y2VkOTA0MWRmZjAyY2VlNzM3NDQzZTIxMDQ3MTk0OGQzMzI5NmM4NzAwOWU4YTdmNzcwZDkxMDZmZDI4N2RiNzoyNTcifQ",
   "total": 312,
-  "counts": { "USDC": 0, "USDT": 312 },
+  "counts": { "USDC": 0, "USDT": 312, "USDe": 0 },
   "refreshedAt": "2026-10-22T14:04:52.204Z"
 }`;
 
@@ -102,6 +102,7 @@ export default function ApiPage() {
       ) : null}
 
       <H2 id="overview">Overview</H2>
+      <p>Use the API to connect transfer data to dashboards, bots or internal tools.</p>
       <dl className="facts-table">
         <dt>Base path</dt><dd><code>/api</code> on the same origin as the website, <code>{BASE}</code></dd>
         <dt>Authentication</dt><dd>None. Read-only</dd>
@@ -125,12 +126,12 @@ export default function ApiPage() {
       <table className="dtbl">
         <thead><tr><th scope="col">Name</th><th scope="col">Type</th><th scope="col">Rules</th></tr></thead>
         <tbody>
-          <tr><td><code>token</code></td><td>string</td><td><code>USDC</code> or <code>USDT</code>, any letter case.</td></tr>
+          <tr><td><code>token</code></td><td>string</td><td><code>USDC</code>, <code>USDT</code> or <code>USDe</code>, any letter case.</td></tr>
           <tr>
             <td><code>minimumAmount</code></td><td>decimal string</td>
-            <td>Digits with up to 6 decimal places, no commas or exponent. Compared exactly in base units. Values below the indexing threshold return the same results as no minimum.</td>
+            <td>Digits with up to 6 decimal places, no commas or exponent. Compared exactly in base units. Without <code>address</code>, values below the indexing threshold return the same results as no minimum.</td>
           </tr>
-          <tr><td><code>address</code></td><td>string</td><td><code>0x</code> plus 40 hexadecimal characters, any letter case. Matches the sender or the receiver.</td></tr>
+          <tr><td><code>address</code></td><td>string</td><td><code>0x</code> plus 40 hexadecimal characters, any letter case. Matches the sender or the receiver, and includes tracked-wallet transfers below the indexing threshold.</td></tr>
           <tr><td><code>limit</code></td><td>integer</td><td>1 to {MAX}. Default {MAX}.</td></tr>
           <tr><td><code>cursor</code></td><td>string</td><td>The <code>nextCursor</code> from a previous response with the same filters. Up to 512 characters.</td></tr>
         </tbody>
@@ -141,7 +142,7 @@ export default function ApiPage() {
       <CodeBlock title="curl" code={`curl "${BASE}/api/transfers"`} />
       <p>USDT transfers of at least 250,000, ten at a time:</p>
       <CodeBlock title="curl" code={`curl "${BASE}/api/transfers?token=USDT&minimumAmount=250000&limit=10"`} />
-      <p>Everything sent or received by one address:</p>
+      <p>Every retained transfer sent or received by one address:</p>
       <CodeBlock title="curl" code={`curl "${BASE}/api/transfers?address=0x818319478da6bd0c621de49f145fda9988c79fc3"`} />
       <p>The next page, keeping the same filters:</p>
       <CodeBlock title="curl" code={`curl "${BASE}/api/transfers?token=USDT&minimumAmount=250000&limit=10&cursor=<nextCursor>"`} />
@@ -156,7 +157,7 @@ export default function ApiPage() {
           <tr><td><code>items</code></td><td>array</td><td>Transfers on this page, newest first by block number, then log index.</td></tr>
           <tr><td><code>nextCursor</code></td><td>string or null</td><td>Pass as <code>cursor</code> for the next, older page. <code>null</code> on the last page.</td></tr>
           <tr><td><code>total</code></td><td>integer</td><td>Number of retained transfers that match the filters, across all pages.</td></tr>
-          <tr><td><code>counts</code></td><td>object</td><td>The same filtered set split by token: <code>USDC</code> and <code>USDT</code>.</td></tr>
+          <tr><td><code>counts</code></td><td>object</td><td>The same filtered set split by token: <code>USDC</code>, <code>USDT</code> and <code>USDe</code>.</td></tr>
           <tr><td><code>refreshedAt</code></td><td>ISO 8601 string</td><td>When the API last reloaded its index from storage.</td></tr>
         </tbody>
       </table>
@@ -166,12 +167,12 @@ export default function ApiPage() {
         <thead><tr><th scope="col">Field</th><th scope="col">Type</th><th scope="col">Meaning</th></tr></thead>
         <tbody>
           <tr><td><code>chain</code>, <code>chainId</code></td><td>string, integer</td><td>Always <code>&quot;ethereum&quot;</code> and <code>1</code>.</td></tr>
-          <tr><td><code>token</code></td><td>string</td><td><code>&quot;USDC&quot;</code> or <code>&quot;USDT&quot;</code>.</td></tr>
+          <tr><td><code>token</code></td><td>string</td><td><code>&quot;USDC&quot;</code>, <code>&quot;USDT&quot;</code> or <code>&quot;USDe&quot;</code>.</td></tr>
           <tr><td><code>tokenContract</code></td><td>string</td><td>Lowercase contract address that emitted the event.</td></tr>
           <tr><td><code>from</code>, <code>to</code></td><td>string</td><td>Lowercase sender and receiver addresses.</td></tr>
-          <tr><td><code>amount</code></td><td>decimal string</td><td>Exact token amount, up to 6 decimals, trailing zeros removed.</td></tr>
+          <tr><td><code>amount</code></td><td>decimal string</td><td>Exact token amount, up to 6 decimals for USDC and USDT and 18 for USDe, trailing zeros removed.</td></tr>
           <tr><td><code>rawAmount</code></td><td>integer string</td><td>Exact amount in base units.</td></tr>
-          <tr><td><code>threshold</code></td><td>decimal string</td><td>Indexing threshold when the transfer was recorded.</td></tr>
+          <tr><td><code>threshold</code></td><td>decimal string</td><td>Indexing threshold when the transfer was recorded. A tracked-wallet transfer can have a lower <code>amount</code>.</td></tr>
           <tr><td><code>blockNumber</code></td><td>integer</td><td>Block containing the transfer.</td></tr>
           <tr><td><code>blockTimestamp</code></td><td>ISO 8601 string</td><td>Block time in UTC.</td></tr>
           <tr><td><code>logIndex</code></td><td>integer</td><td>Position of the event in its block.</td></tr>
@@ -278,10 +279,10 @@ export default function ApiPage() {
           <tr><td><code>chainHeadBlock</code></td><td>The newest block the indexer had seen when it saved that checkpoint. The gap to <code>lastProcessedBlock</code> is normally the confirmation buffer. <code>null</code> until a checkpoint records it.</td></tr>
           <tr><td><code>checkpointUpdatedAt</code>, <code>checkpointAgeSeconds</code></td><td>When that checkpoint was written and how old it was when the API answered.</td></tr>
           <tr><td><code>retentionDays</code></td><td>The retention window the API applies.</td></tr>
-          <tr><td><code>indexThreshold</code></td><td>The minimum transfer amount the indexer keeps, as a decimal string in whole tokens.</td></tr>
+          <tr><td><code>indexThreshold</code></td><td>The minimum amount for transfers that involve no tracked wallet, as a decimal string in whole tokens. Tracked wallets start at 1 token.</td></tr>
           <tr><td><code>confirmationBuffer</code></td><td>How many of the newest blocks the indexer waits behind before reading a block.</td></tr>
           <tr><td><code>pollIntervalSeconds</code></td><td>The interval between scheduled indexer runs, in seconds. <code>indexThreshold</code>, <code>confirmationBuffer</code> and <code>pollIntervalSeconds</code> are <code>null</code> when the API is not configured with them.</td></tr>
-          <tr><td><code>indexedEvents</code></td><td>Transfers held in memory, inside the retention window.</td></tr>
+          <tr><td><code>indexedEvents</code></td><td>Transfers held in memory, inside the retention window, including smaller tracked-wallet transfers.</td></tr>
           <tr><td><code>indexRefreshedAt</code></td><td>When the API last reloaded its index from storage.</td></tr>
           <tr><td><code>indexError</code></td><td>Set when the index has never loaded or is older than {COVERAGE.maxStaleMinutes} minutes. The response is then HTTP 503.</td></tr>
           <tr><td><code>lastRefreshError</code></td><td>The last refresh failed. The API keeps serving its last good index.</td></tr>

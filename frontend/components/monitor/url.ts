@@ -5,8 +5,8 @@ import {
   HASH_PATTERN,
   normalizeAmount,
   type Filters,
-  type Token,
 } from "../../lib/api";
+import { findToken } from "../../lib/config";
 
 export const MONITOR_PATH = "/monitor/";
 
@@ -55,9 +55,10 @@ export function parseMonitorUrl(params: URLSearchParams): MonitorUrl {
   const filters: Filters = { ...EMPTY_FILTERS };
   const errors: FieldErrors = {};
 
-  const token = raw.token.trim().toUpperCase();
-  if (token === "USDC" || token === "USDT") filters.token = token as Token;
-  else if (token) errors.token = "Token must be USDC or USDT.";
+  const symbol = raw.token.trim();
+  const token = findToken(symbol);
+  if (token) filters.token = token.symbol;
+  else if (symbol) errors.token = "Token must be USDC, USDT or USDe.";
 
   const amount = validateAmount(raw.minimumAmount);
   if (amount.ok) filters.minimumAmount = amount.value;

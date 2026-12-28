@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { COVERAGE, MAINTENANCE } from "../../lib/config";
+import { Fragment } from "react";
+import { COVERAGE, MAINTENANCE, TOKENS } from "../../lib/config";
 import { formatLongDate, groupInteger } from "../../lib/format";
 import { Icon, TokenGlyph } from "../Icon";
 import { StatusLabel } from "../ui";
@@ -15,7 +16,7 @@ export function MonitorMaintenance() {
         <h1 className="h2">Transfer monitor</h1>
         <div className="wrap-row gap-8" aria-label="Coverage">
           <span className="pill"><Icon name="chain" size={14} />Ethereum mainnet · chain {COVERAGE.chainId}</span>
-          <span className="pill"><TokenGlyph token="USDC" />USDC<TokenGlyph token="USDT" />USDT</span>
+          <span className="pill">{TOKENS.map(({ symbol }) => <Fragment key={symbol}><TokenGlyph token={symbol} />{symbol}</Fragment>)}</span>
           <span className="pill num">Qualifies at {groupInteger(COVERAGE.indexThreshold)} tokens or more</span>
         </div>
       </div>
@@ -47,7 +48,7 @@ export function MonitorMaintenance() {
           <h2 className="h2" id="pause-h">Monitoring is paused for maintenance</h2>
           <p className="lead" style={{ color: "var(--text)", maxWidth: 760 }}>
             The transfer feed and API are offline until {returnDate}. This page is not loading any data, so nothing here
-            is out of date or broken. The whale is just below the surface for a few days.
+            is out of date or broken.
           </p>
           <div className="stack gap-6" style={{ maxWidth: 760 }}>
             <h3 className="h4">When monitoring resumes</h3>

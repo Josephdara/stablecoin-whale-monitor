@@ -99,7 +99,7 @@ export default function ArchitecturePage() {
           <Arrow label={`${COVERAGE.apiRefreshSeconds} s`} />
           <Node title="API">Cloud Run. In-memory index, deduplicated, newest first, pruned to {COVERAGE.retentionDays} days</Node>
           <Arrow label="/api/*" />
-          <Node title="HTTPS load balancer">Cloud Armor rate limit on the API. TLS 1.2 minimum. Static site from a private bucket behind Cloud CDN</Node>
+          <Node title="HTTPS load balancer">Cloud Armor OWASP rules and rate limit on the API. TLS 1.2 minimum. Static site from a private bucket behind Cloud CDN</Node>
           <Arrow />
           <Node title="Browser" kind="ext">One origin for the site and the API</Node>
         </div>
@@ -123,9 +123,11 @@ export default function ArchitecturePage() {
       <p>
         The indexer runs as a scheduled Cloud Run Job. Every {COVERAGE.pollIntervalSeconds / 60}{" "}
         minutes it asks the JSON-RPC node for the newest block and reads only up to {COVERAGE.confirmationBlocks}{" "}
-        blocks behind it, about {CONFIRMATION_SECONDS} seconds of confirmation. It requests Transfer logs from the USDC
-        and USDT contracts in small block ranges, decodes them, and keeps transfers of {T} tokens or more. Each log&apos;s
-        block hash is checked against the block it claims to come from.
+        blocks behind it, about {CONFIRMATION_SECONDS} seconds of confirmation. It requests Transfer logs from the USDC,
+        USDT and USDe contracts in small block ranges, decodes them, and keeps transfers of {T} tokens or more, or 1 token or more when a tracked wallet is involved. The
+        same log requests cover both rules. Each log&apos;s
+        block hash is checked against the block it claims to come from. Support for other ERC-20 tokens can be added
+        through the shared token list.
       </p>
 
       <H3 id="storage">2. Writing ranges, then the checkpoint</H3>
@@ -215,9 +217,11 @@ export default function ArchitecturePage() {
       <p>
         The API allows unauthenticated invocation so visitors can read transfers. Its Cloud Run ingress setting
         accepts internal and load-balancer traffic, keeping direct external requests to the service URL outside the
-        public access path. Public API traffic passes through the load balancer&apos;s Cloud Armor policy, configured
-        for {COVERAGE.rateLimitRequests} requests per minute per IP with HTTP 429 responses and a{" "}
-        {COVERAGE.rateLimitWindowSeconds}-second ban when the threshold is exceeded.
+        public access path. Public API traffic passes through the load balancer&apos;s Cloud Armor policy. OWASP
+        preconfigured rules for SQL injection, cross-site scripting, file inclusion, code execution, Node.js, scanner,
+        protocol, and method attacks return HTTP 403. The policy then allows {COVERAGE.rateLimitRequests} requests per
+        minute per IP, with HTTP 429 responses and a {COVERAGE.rateLimitWindowSeconds}-second ban when the threshold is
+        exceeded.
       </p>
 
       <H3 id="identity">Identity and permissions</H3>
@@ -332,12 +336,16 @@ export default function ArchitecturePage() {
         <li>A new range object in the events bucket triggers a storage notification to a Pub/Sub topic.</li>
         <li>Pub/Sub delivers the message with an authenticated push to a private alerter service on Cloud Run.</li>
         <li>
-          The alerter reads the range and sends an email for each transfer at or above its own threshold, set in
+          The alerter reads the range and sends one email listing its transfers at or above a separate threshold, set in
           deployment configuration. The example configuration uses {groupInteger(COVERAGE.alertThreshold)} tokens.
         </li>
         <li>Messages that keep failing move to a dead-letter topic for inspection instead of retrying forever.</li>
       </ol>
-      <p>The threshold and recipients come from deployment configuration. There is no user-facing setup.</p>
+      <p>
+        Alerting can be customized with your own threshold and recipients. The same event stream can be extended to send
+        to other channels, such as Slack or a webhook. These are set for each deployment, and there is no user-facing
+        setup.
+      </p>
     </DocsPage>
   );
 }

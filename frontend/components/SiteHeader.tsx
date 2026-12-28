@@ -7,15 +7,13 @@ import { Icon } from "./Icon";
 import { ThemeToggle } from "./ThemeToggle";
 
 const NAV = [
-  { href: "/", label: "Product", match: (path: string) => path === "/" },
-  { href: "/monitor/", label: "Monitor", match: (path: string) => path.startsWith("/monitor") },
+  { href: "/monitor/", label: "Monitor", match: (path: string) => path === "/" || path.startsWith("/monitor") },
   { href: "/docs/", label: "Docs", match: (path: string) => path.startsWith("/docs") },
   { href: "/status/", label: "Status", match: (path: string) => path.startsWith("/status") },
 ];
 
 export function SiteHeader() {
   const pathname = usePathname() ?? "/";
-  const onHome = pathname === "/";
 
   return (
     <header className="gh">
@@ -37,9 +35,6 @@ export function SiteHeader() {
           <Icon name="code" size={14} />
           Repository
         </a>
-        {onHome && !MAINTENANCE.paused ? (
-          <Link className="btn btn-primary btn-sm" href="/monitor/">Open monitor</Link>
-        ) : null}
       </div>
     </header>
   );

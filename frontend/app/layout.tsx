@@ -11,9 +11,9 @@ const sans = Geist({ subsets: ["latin"], variable: "--font-geist", display: "swa
 const mono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono", display: "swap" });
 
 export const metadata: Metadata = {
-  title: { default: "Stablecoin Whale Monitor", template: "%s · Stablecoin Whale Monitor" },
+  title: { default: "Onchain Monitoring Platform", template: "%s · Onchain Monitoring Platform" },
   description:
-    "Large USDC and USDT transfers on Ethereum mainnet, recorded after six confirmations and linked to their on-chain evidence.",
+    "Follow large stablecoin events and key treasury wallets on the blockchain, each linked to its on-chain evidence.",
 };
 
 export const viewport: Viewport = {

@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from "react";
 import type { Filters, Token } from "../../lib/api";
-import { COVERAGE } from "../../lib/config";
-import { groupInteger, toBaseUnits } from "../../lib/format";
+import { COVERAGE, TOKENS, WATCHED_WALLETS } from "../../lib/config";
+import { groupInteger } from "../../lib/format";
 import { Icon, TokenGlyph } from "../Icon";
 import type { FieldErrors } from "./url";
 
@@ -22,8 +22,7 @@ export function TokenSegment({
 }) {
   const options: Array<{ value: Filters["token"]; label: string; token?: Token }> = [
     { value: "", label: "All" },
-    { value: "USDC", label: "USDC", token: "USDC" },
-    { value: "USDT", label: "USDT", token: "USDT" },
+    ...TOKENS.map(({ symbol }) => ({ value: symbol, label: symbol, token: symbol })),
   ];
   return (
     <div className="field">
@@ -45,12 +44,27 @@ export function TokenSegment({
   );
 }
 
-function minimumHelp(value: string) {
-  const amount = value.replace(/,/g, "").trim();
-  if (/^[0-9]+(?:\.[0-9]{1,6})?$/.test(amount) && toBaseUnits(amount) < toBaseUnits(COVERAGE.indexThreshold)) {
-    return `Below the ${THRESHOLD} indexing threshold, so results are the same as no minimum.`;
-  }
-  return `Only transfers of ${THRESHOLD} or more are indexed.`;
+export function WalletPicker({ value, onChange }: { value: string; onChange: (address: string) => void }) {
+  return (
+    <div className="wrap-row gap-8 m-pad" role="group" aria-labelledby="tracked-wallets">
+      <span className="label" id="tracked-wallets">Tracked wallets</span>
+      {WATCHED_WALLETS.map(({ name, address }) => {
+        const active = value === address;
+        return (
+          <button
+            key={address}
+            className={`btn btn-secondary btn-sm ${active ? "btn-accent-border" : ""}`}
+            type="button"
+            aria-pressed={active}
+            title={address}
+            onClick={() => onChange(active ? "" : address)}
+          >
+            {name}
+          </button>
+        );
+      })}
+    </div>
+  );
 }
 
 export function AmountField({
@@ -83,7 +97,7 @@ export function AmountField({
         />
         <span className="suffix">tokens</span>
       </div>
-      <span className={error ? "err-text" : "help"} id={`${id}-help`}>{error ?? minimumHelp(value)}</span>
+      <span className={error ? "err-text" : "help"} id={`${id}-help`}>{error ?? `Lower amounts than ${THRESHOLD} exist only for tracked wallets.`}</span>
     </div>
   );
 }

@@ -15,6 +15,35 @@ locals {
     methodenforcement = { priority = 980, version = "v422" }
   }
 
+  # One rule accepts at most five subexpressions.
+  api_waf_groups = {
+    core     = { priority = 900, members = ["sqli", "xss", "lfi", "rfi", "rce"] }
+    protocol = { priority = 910, members = ["nodejs", "scannerdetection", "protocolattack", "methodenforcement"] }
+  }
+
+  api_waf_expressions = {
+    for name, rule in local.api_waf_rules :
+    name => "evaluatePreconfiguredWaf('${name}-${rule.version}-stable', {'sensitivity': 1})"
+  }
+
+  api_waf_policy_rules = var.api_waf_grouped ? {
+    for name, group in local.api_waf_groups : name => {
+      priority    = group.priority
+      preview     = !alltrue([for member in group.members : contains(var.api_waf_enforced_rules, member)])
+      description = "OWASP ${name} group, sensitivity 1"
+      expression  = join(" || ", [for member in group.members : local.api_waf_expressions[member]])
+    }
+    } : {
+    for name, rule in local.api_waf_rules : name => {
+      priority    = rule.priority
+      preview     = !contains(var.api_waf_enforced_rules, name)
+      description = "OWASP ${name}-${rule.version}-stable, sensitivity 1"
+      expression  = local.api_waf_expressions[name]
+    }
+  }
+
+  frontend_edge_policy_id = var.frontend_edge_policy_enabled ? google_compute_security_policy.frontend_edge[0].id : null
+
   security_response_headers = [
     "Strict-Transport-Security: max-age=${var.hsts_max_age_seconds}",
     "X-Content-Type-Options: nosniff",
@@ -60,6 +89,8 @@ resource "google_certificate_manager_certificate_map_entry" "main" {
 
 
 resource "google_compute_security_policy" "frontend_edge" {
+  count = var.frontend_edge_policy_enabled ? 1 : 0
+
   project = var.project_id
   name    = var.frontend_edge_policy_name
   type    = "CLOUD_ARMOR_EDGE"
@@ -87,15 +118,15 @@ resource "google_compute_security_policy" "api" {
   }
 
   dynamic "rule" {
-    for_each = local.api_waf_rules
+    for_each = local.api_waf_policy_rules
     content {
       action      = "deny(403)"
       priority    = rule.value.priority
-      preview     = !contains(var.api_waf_enforced_rules, rule.key)
-      description = "OWASP ${rule.key}-${rule.value.version}-stable, sensitivity 1"
+      preview     = rule.value.preview
+      description = rule.value.description
       match {
         expr {
-          expression = "evaluatePreconfiguredWaf('${rule.key}-${rule.value.version}-stable', {'sensitivity': 1})"
+          expression = rule.value.expression
         }
       }
     }
@@ -142,7 +173,7 @@ resource "google_compute_backend_bucket" "html" {
   name                    = "${var.name_prefix}-html"
   bucket_name             = var.frontend_bucket_name
   enable_cdn              = true
-  edge_security_policy    = google_compute_security_policy.frontend_edge.id
+  edge_security_policy    = local.frontend_edge_policy_id
   custom_response_headers = local.security_response_headers
 
   cdn_policy {
@@ -158,7 +189,7 @@ resource "google_compute_backend_bucket" "assets" {
   name                    = "${var.name_prefix}-assets"
   bucket_name             = var.frontend_bucket_name
   enable_cdn              = true
-  edge_security_policy    = google_compute_security_policy.frontend_edge.id
+  edge_security_policy    = local.frontend_edge_policy_id
   custom_response_headers = local.security_response_headers
 
   cdn_policy {

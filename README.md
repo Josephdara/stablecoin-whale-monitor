@@ -1,9 +1,13 @@
-# Stablecoin Whale Monitor v3
+# Onchain Monitoring Platform v3
 
-Stablecoin Whale Monitor indexes large USDC and USDT transfers on Ethereum
-mainnet, stores the resulting event stream in Google Cloud Storage, serves it
-through a read-only API, displays it in a static dashboard, and sends email
-alerts for transfers above a separate alert threshold.
+Onchain Monitoring Platform tracks large USDC, USDT, and USDe transfers on Ethereum
+mainnet, plus smaller transfers by selected treasury and foundation wallets. It
+was previously named Stablecoin Whale Monitor, and the repository keeps that name.
+Each record links to its on-chain evidence. It stores events in Google Cloud
+Storage, serves them through a read-only API, and displays them in a static
+dashboard. The repository also includes an optional email alerter with its own
+threshold. The platform can be customized to support different tokens, wallets,
+thresholds, alerting, and integrations.
 
 The current v3 estate is a Terraform-managed Google Cloud deployment built
 around an hourly Cloud Run Job started by Cloud Scheduler, two Cloud Run services,
@@ -28,10 +32,15 @@ the current Terraform configuration.
 
 ## What v3 does
 
-- Watches confirmed Ethereum mainnet blocks for qualifying USDC and USDT
-  `Transfer` logs.
+- Watches confirmed Ethereum mainnet blocks for qualifying USDC, USDT, and
+  USDe `Transfer` logs. Contracts and decimals are in
+  [`src/tokens.json`](src/tokens.json).
 - Applies a configurable indexing threshold and a separate email-alert
   threshold.
+- Keeps transfers of 1 token or more for the wallets in
+  [`src/watched-wallets.json`](src/watched-wallets.json). To track another
+  wallet, add its name, lowercase address, and label source, then release.
+  Tracking starts at the next indexer run.
 - Writes immutable NDJSON objects, one object per committed block range.
 - Advances a generation-guarded checkpoint only after the corresponding event
   object is safely committed.
@@ -171,13 +180,14 @@ preserve while deploying new revisions.
 
 ### `GET /api/transfers`
 
-Returns retained qualifying transfers in newest-first order.
+Returns retained qualifying transfers in newest-first order. Transfers below the
+indexing threshold appear only when `address` is set.
 
 Supported query parameters:
 
 - `limit=1..50`;
 - `cursor=<cursor returned by the previous page>`;
-- `token=USDC|USDT`;
+- `token=USDC|USDT|USDe`;
 - `minimumAmount=<whole-token amount>`; and
 - `address=0x...` to match sender or receiver.
 

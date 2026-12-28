@@ -1,5 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import tokens from "./tokens.json" with { type: "json" };
+import watchedWallets from "./watched-wallets.json" with { type: "json" };
 
 export function loadDotEnv(path = resolve(process.cwd(), ".env"), env = process.env) {
   let contents;
@@ -50,15 +52,16 @@ export function loadIndexerConfig(env = process.env) {
     rpcRetryBaseMs: integer(env, "RPC_RETRY_BASE_MS", { min: 100, max: 60_000 }),
     maxRpcResponseBytes: integer(env, "MAX_RPC_RESPONSE_BYTES", { min: 1_024, max: 150_000_000 }),
     minimumAmount: decimal(env, "MIN_AMOUNT"),
+    watchedAddresses: watchedAddresses(watchedWallets),
     transferTopic: topic(env, "TRANSFER_TOPIC"),
-    tokens: [
-      token(env, "USDC", "USDC_ADDRESS", "USDC_DECIMALS"),
-      token(env, "USDT", "USDT_ADDRESS", "USDT_DECIMALS"),
-    ],
+    tokens,
     lockFile: resolve(process.cwd(), env.INDEXER_LOCK_FILE || "data/indexer.lock"),
   };
 
-  if (new Set(config.tokens.map((item) => item.address)).size !== config.tokens.length) {
+  for (const { symbol, address } of tokens) {
+    if (!/^0x[0-9a-f]{40}$/.test(address)) throw new Error(`Token ${symbol} must have a lowercase address`);
+  }
+  if (new Set(tokens.map((item) => item.address)).size !== tokens.length) {
     throw new Error("Configured token addresses must be unique");
   }
   if (config.rpcLogChunkSize > config.blockBatchSize) {
@@ -115,12 +118,11 @@ function loadStorageConfig(env) {
   };
 }
 
-function token(env, symbol, addressKey, decimalsKey) {
-  return {
-    symbol,
-    address: address(env, addressKey),
-    decimals: integer(env, decimalsKey, { min: 0, max: 255 }),
-  };
+function watchedAddresses(wallets) {
+  for (const { name, address } of wallets) {
+    if (!/^0x[0-9a-f]{40}$/.test(address)) throw new Error(`Watched wallet ${name} must have a lowercase address`);
+  }
+  return new Set(wallets.map((wallet) => wallet.address));
 }
 
 function required(env, key) {
@@ -150,12 +152,6 @@ function optionalDecimal(env, key) {
 function decimal(env, key) {
   const value = required(env, key);
   if (!/^[0-9]+(?:\.[0-9]+)?$/.test(value)) throw new Error(`${key} must be a non-negative decimal`);
-  return value;
-}
-
-function address(env, key) {
-  const value = required(env, key).toLowerCase();
-  if (!/^0x[0-9a-f]{40}$/.test(value)) throw new Error(`${key} must be an Ethereum address`);
   return value;
 }
 
